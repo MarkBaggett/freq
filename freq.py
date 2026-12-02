@@ -140,29 +140,7 @@ class FreqCounter(dict):
                 for letter,count in val:
                    self._table[outerkey][letter] = count
 
-    @staticmethod
-    def _normalize_unicode_domain(line):
-        import unicodedata
-        if not isinstance(line, str):
-            line = str(line)
-        # Decode punycode labels (xn--...) so Arabic/IDN DGA domains are scored on real glyphs
-        if "xn--" in line.lower():
-            parts = []
-            for lbl in line.split("."):
-                if lbl.lower().startswith("xn--"):
-                    try:
-                        parts.append(lbl.encode("ascii").decode("idna"))
-                    except Exception:
-                        parts.append(lbl)
-                else:
-                    parts.append(lbl)
-            line = ".".join(parts)
-        # Strip Arabic Tashkeel (U+064B..U+065F, U+0670) and Tatweel (U+0640)
-        line = re.sub(r"[\u0640\u064B-\u065F\u0670]", "", unicodedata.normalize("NFKC", line))
-        return line
-
     def tally_str(self,line,weight=1):
-        line = self._normalize_unicode_domain(line)
         """
         TODO: Update
         
@@ -179,7 +157,6 @@ class FreqCounter(dict):
             self[eachpair[0]][eachpair[1]] = weight
 
     def probability(self,line):
-        line = self._normalize_unicode_domain(line)
         """
         Calculates the probability of the word pair
 
@@ -268,7 +245,7 @@ class FreqCounter(dict):
     def save(self,filename):
         try:
             file_handle =  open(filename, 'wb')
-            file_handle.write(self.toJSON().encode("utf-8"))
+            file_handle.write(self.toJSON().encode("latin1"))
             file_handle.flush()
             file_handle.close()
         except Exception as e:
@@ -278,7 +255,7 @@ class FreqCounter(dict):
     def load(self,filename):
         try:
             file_handle =  open(filename,"rb")
-            self.fromJSON(file_handle.read().decode("utf-8", errors="replace"))
+            self.fromJSON(file_handle.read().decode("latin1"))
             file_handle.close()
         except Exception as e:
             print("Unable to load freq file :",str(e))
@@ -286,7 +263,7 @@ class FreqCounter(dict):
 
     @property
     def count(self):
-        return sum(map(lambda y:y.count, self._table.values()))
+        return sum(item.count for item in self._table.values())
 
     def printtable(self):
         pprint(self.toJSON())
@@ -389,7 +366,7 @@ if __name__ == "__main__":
     if args.normalfile:
         with open(args.normalfile,"rb") as filehandle:
             for eachline in filehandle:
-                fc.tally_str(eachline.decode("utf-8", errors="replace"))
+                fc.tally_str(eachline.decode("latin1"))
     if args.measure: 
         print(fc.probability(args.measure))
     if args.bulk:
