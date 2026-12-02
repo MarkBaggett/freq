@@ -185,7 +185,7 @@ class FreqCounter(dict):
                 if self.verbose: 
                     print ("Probability of {0}: {1}".format(eachpair,probs))
             elif self.verbose:
-                print("Pair '{}' was ignored",format(self.ignorechars))
+                print("Pair '{}' was ignored".format(eachpair))
         if probs:
             average_probability = sum(probs) / len(probs) * 100
         else:
@@ -263,7 +263,7 @@ class FreqCounter(dict):
 
     @property
     def count(self):
-        return sum(map(lambda y:y.count, x._table.values()))
+        return sum(item.count for item in self._table.values())
 
     def printtable(self):
         pprint(self.toJSON())
