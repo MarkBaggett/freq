@@ -270,6 +270,22 @@ class FreqCounter(dict):
 
 
 
+def input_lines(filename, newline=None):
+    """Choose one encoding for the whole file before consuming any records."""
+    from io import TextIOWrapper
+
+    with open(filename, 'rb') as raw:
+        encoding = 'utf-8'
+        try:
+            for line in raw:
+                line.decode(encoding)
+        except UnicodeDecodeError:
+            encoding = 'latin1'
+        raw.seek(0)
+        with TextIOWrapper(raw, encoding=encoding, newline=newline) as text:
+            yield from text
+
+
 if __name__ == "__main__":
     import argparse
     import os
@@ -364,14 +380,12 @@ if __name__ == "__main__":
     if args.verbose: 
         print("Ignoring Characters: {0}".format(fc.ignorechars))
     if args.normalfile:
-        with open(args.normalfile,"rb") as filehandle:
-            for eachline in filehandle:
-                fc.tally_str(eachline.decode("latin1"))
+        for eachline in input_lines(args.normalfile, newline='\n'):
+            fc.tally_str(eachline)
     if args.measure: 
         print(fc.probability(args.measure))
     if args.bulk:
-        with open(args.bulk,"rt") as filehandle:
-            for eachline in filehandle:
-                print(fc.probability(eachline),"-",eachline)
+        for eachline in input_lines(args.bulk):
+            print(fc.probability(eachline),"-",eachline)
                 
     fc.save(args.freqtable)
